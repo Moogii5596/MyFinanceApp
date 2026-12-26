@@ -5,8 +5,8 @@ import './globals.css';
 import { Shell } from '@/components/Shell';
 
 export const metadata: Metadata = {
-  title: { default: 'Өргүй: өрнөөс гарах төлөвлөгөө', template: '%s · Өргүй' },
-  description: 'Бүх өрөө нэг дор харж, хэзээ өргүй болохоо тооцоолох үнэгүй хэрэгсэл. Бүртгэл шаардахгүй.',
+  title: { default: 'Миний санхүү: орлого, зарлага, төсөв, зорилго', template: '%s · Миний санхүү' },
+  description: 'Орлого, зарлага, төсөв, хуримтлал, өрөө нэг дор хөтлөх үнэгүй хувийн санхүүгийн апп. Бүртгэл шаардахгүй.',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
 };

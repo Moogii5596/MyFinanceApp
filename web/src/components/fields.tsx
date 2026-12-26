@@ -13,12 +13,12 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
   );
 }
 
-export function MoneyField({ label, hint, value, onChange }: { label: string; hint?: ReactNode; value: number; onChange: (n: number) => void }) {
+export function MoneyField({ label, hint, value, onChange, autoFocus }: { label: string; hint?: ReactNode; autoFocus?: boolean; value: number; onChange: (n: number) => void }) {
   return (
     <Field label={label} hint={hint}>
       {(id, h) => (
         <div className="affix">
-          <input id={id} aria-describedby={h} inputMode="numeric" autoComplete="off" placeholder="0" value={value ? group(value) : ''} onChange={(e) => onChange(parseMoney(e.target.value))} />
+          <input id={id} autoFocus={autoFocus} aria-describedby={h} inputMode="numeric" autoComplete="off" placeholder="0" value={value ? group(value) : ''} onChange={(e) => onChange(parseMoney(e.target.value))} />
           <span aria-hidden>₮</span>
         </div>
       )}

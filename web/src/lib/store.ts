@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { emptyState, parseState } from './state';
 import type { AppState } from './types';
 
-const KEY = 'orgui-v1';
+const KEY = 'minii-sankhuu-v1';
 let current: AppState | null = null;
 let problem: 'save' | 'corrupt' | null = null;
 const listeners = new Set<() => void>();

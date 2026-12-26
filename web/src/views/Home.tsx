@@ -2,15 +2,16 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { PayForm } from '@/components/PayForm';
-import { PayoffChart } from '@/components/PayoffChart';
-import { assess, DTI_LIMIT, type Assessment } from '@/lib/assess';
-import { monthFromNow, toIcs, upcoming, type Due } from '@/lib/dates';
-import { dueAmount } from '@/lib/engine';
-import { duration, money, monthDay, monthYear, percent } from '@/lib/format';
+import { TxForm } from '@/components/TxForm';
+import { assess } from '@/lib/assess';
+import { monthFromNow, toIcs } from '@/lib/dates';
+import { money, monthDay, monthYear, percent } from '@/lib/format';
 import { LESSONS } from '@/lib/lessons';
+import { bills, budgetRows, freeMoney, goalSaved, monthOf, monthTotals, type Bill } from '@/lib/money';
 import { demoState } from '@/lib/state';
 import { download, update, useAppState } from '@/lib/store';
-import type { AppState, Debt } from '@/lib/types';
+import type { AppState } from '@/lib/types';
+import { TxList } from './Transactions';
 
 export function Home() {
   const state = useAppState();
@@ -21,100 +22,64 @@ export function Home() {
 function Landing() {
   return (
     <section className="landing">
-      <h1>Хэзээ өргүй болохоо мэдэж ав</h1>
-      <p className="lead">Банк, ББСБ, аппын зээл, хуваан төлөлтөө нэг дор оруул. Аль өрөө түрүүлж дарах, төлбөр хүрэхгүй бол яах талаар алхам алхмаар харуулна.</p>
-      <div className="row"><Link className="button primary big" href="/start">Төлөвлөгөөгөө гаргах</Link><button className="big" onClick={() => update(() => demoState(new Date()))}>Жишээгээр үзэх</button></div>
-      <svg className="stairs" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden><path d="M0 14H110V50H215V84H330V112H440V146H560V176H680V206H800V220H0Z" /></svg>
+      <h1>Мөнгө чинь хаашаа явдгийг мэдэж ав</h1>
+      <p className="lead">Орлого, зарлага, төсөв, хуримтлал, өрөө нэг дор хөтөл. Өнөөдөр хэдийг санаа зоволтгүй зарцуулж болохыг харуулна.</p>
+      <div className="row"><Link className="button primary big" href="/start">Эхлэх</Link><button className="big" onClick={() => update(() => demoState(new Date()))}>Жишээгээр үзэх</button></div>
+      <svg className="stairs" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden><path d="M0 206H120V176H240V146H360V112H470V84H585V50H690V14H800V220H0Z" /></svg>
       <ul className="promises">
         <li><b>Бүртгэл хэрэггүй</b>Мэдээлэл тань зөвхөн энэ төхөөрөмжид хадгалагдана.</li>
-        <li><b>Зээл санал болгохгүй</b>Зээлийн зар, зуучлал байхгүй.</li>
-        <li><b>Үнэгүй</b>Өрнөөс гарах төлөвлөгөөнд төлбөр авахгүй.</li>
+        <li><b>Өртэй бол гарах зам</b>Аль өрөө түрүүлж дарах, хэзээ дуусахыг тооцоолно.</li>
+        <li><b>Зээлийн заргүй</b>Зээл санал болгохгүй, зуучлахгүй.</li>
       </ul>
     </section>
   );
 }
 
-function Hero({ a, today }: { a: Assessment; today: Date }) {
-  if (a.path === 'free') return <section className="hero done"><h1>Та өргүй байна</h1><p>Бүртгэлтэй бүх өр дууссан. Өрөнд төлдөг байсан мөнгөө эхлээд жижиг нөөц болгоорой.</p><Link className="button" href="/learn">Нөөцийн хичээл</Link></section>;
-  if (a.path === 'crisis') return (
-    <section className="hero hard">
-      {a.surplus < 0
-        ? <><h1>Сард {money(-a.surplus)} хүрэхгүй байна</h1><p>Амьжиргааны зардлын дараа {money(a.available)} үлдэж байгаа ч {money(a.due)} төлөх ёстой. Энэ үед хурдан төлөх төлөвлөгөө биш, нөхцөлөө өөрчлөх нь эхний алхам.</p></>
-        : <><h1>Одоогийн төлбөрөөр өр дуусахгүй байна</h1><p>Төлж чадах бүх мөнгөө гаргасан ч хүү нь илүү хурдан нэмэгдэж байна. Хүү, хугацаагаа өөрчлөх талаар зээлдүүлэгчтэйгээ ярих хэрэгтэй.</p></>}
-      <Link className="button" href="/help">Яг юу хийхээ харах</Link>
-    </section>
-  );
-  if (a.path === 'raise') return (
-    <section className="hero hard"><h1>Сард {money(a.neededExtra!)} нэмбэл өр дуусна</h1><p>Одоогийн төлбөр хүүг гүйцэхгүй байна. Гэхдээ танд сард {money(a.surplus)} үлдэж байгаа тул нэмэх боломжтой.</p>
-      <button onClick={() => update((s) => ({ ...s, profile: { ...s.profile, extra: a.neededExtra! } }))}>Төлөвлөгөөнд нэмэх</button></section>
-  );
-  return (
-    <section className="hero">
-      <h1><small>Та өргүй болох хугацаа</small>{monthYear(monthFromNow(a.plan.months, today))}</h1>
-      <p>{duration(a.plan.months)} үлдлээ. Энэ хугацаанд {money(a.plan.totalInterest)} хүү төлнө.</p>
-      <PayoffChart plan={a.plan} baseline={a.baseline} today={today} />
-    </section>
-  );
-}
-
-function Next({ a, state, onPay }: { a: Assessment; state: AppState; onPay: (d: Debt, amount?: number) => void }) {
-  if (a.path === 'free' || a.path === 'crisis') return null;
-  const target = a.order[0];
-  return (
-    <section className="next">
-      <h2>Одоо хийх зүйл</h2>
-      {a.path === 'catchup'
-        ? <p>Эхлээд <b>{target.name}</b>-ийн хугацаа хэтэрсэн төлбөрийг цэгцэл. Зээлдүүлэгчээсээ хэтэрсэн дүн, алдангиа асуугаад төлөөрэй.</p>
-        : <p>Өр бүрийн заавал төлөх дүнг төл. {a.extra > 0 ? <>Дээр нь <b>{target.name}</b> рүү {money(a.extra)} нэм.</> : <>Нэмж төлөх мөнгө гарвал <b>{target.name}</b> рүү чиглүүл.</>}</p>}
-      <div className="row">
-        <button className="primary" onClick={() => onPay(target, Math.min(dueAmount(target) + a.extra, target.balance + Math.round(target.balance * target.monthlyRate / 100)))}>{target.name}: төлбөр бүртгэх</button>
-        {a.path === 'catchup' && <Link className="button" href="/help">Хүсэлтийн загвар</Link>}
-      </div>
-      {a.path === 'tight' && <p className="hint">{(a.dti ?? 0) > DTI_LIMIT ? `Орлогын ${percent(a.dti! * 100)} нь зээлийн төлбөрт явж байна.` : 'Төлбөр тань одоогоор багтаж байна.'} Хүндрэх шинж мэдрэгдвэл хоцрохоосоо өмнө <Link href="/help">нөхцөлөө өөрчлөх талаар ярьж</Link> болно.{state.profile.rolledOver && <> Зээлээр зээл дарахын оронд ч энэ нь дээр.</>}</p>}
-    </section>
-  );
-}
-
-const when = (d: Due) => (d.days < 0 ? `${-d.days} хоног өнгөрсөн, бүртгээгүй` : d.days === 0 ? 'Өнөөдөр' : d.days === 1 ? 'Маргааш' : `${d.days} хоногийн дараа`);
+const when = (b: Bill) => (b.days < 0 ? `${-b.days} хоног өнгөрсөн, бүртгээгүй` : b.days === 0 ? 'Өнөөдөр' : b.days === 1 ? 'Маргааш' : `${b.days} хоногийн дараа`);
 
 function Dashboard({ state }: { state: AppState }) {
-  const [paying, setPaying] = useState<{ debt: Debt; amount?: number } | null>(null);
-  const today = new Date();
-  const a = assess(state);
-  const dues = upcoming(state.debts, state.payments, today);
-  const start = state.debts.reduce((s, d) => s + d.startBalance, 0);
-  const cleared = Math.max(0, start - a.total);
-  const wanted = a.path === 'crisis' || state.profile.rolledOver ? ['rollover', 'monthly-rate', 'fees', 'order', 'budget', 'buffer'] : a.path === 'free' ? ['buffer'] : ['order', 'monthly-rate', 'budget', 'fees', 'rollover', 'buffer'];
-  const lesson = LESSONS.find((l) => l.id === wanted.find((id) => !state.readLessons.includes(id)));
+  const [adding, setAdding] = useState<'income' | 'expense' | null>(null);
+  const [bill, setBill] = useState<Bill | null>(null);
+  const today = new Date(), month = monthOf(today);
+  const f = freeMoney(state, today), t = monthTotals(state.txs, month), a = assess(state);
+  const upcoming = bills(state, today);
+  const watch = budgetRows(state, month).filter((r) => r.state !== 'ok').sort((x, y) => y.spent / y.limit - x.spent / x.limit);
+  const order = a.path === 'crisis' || state.profile.rolledOver ? ['rollover', 'monthly-rate', 'fees'] : a.active.length ? ['track', 'order', 'monthly-rate'] : ['track', 'save-first'];
+  const lesson = LESSONS.find((l) => order.includes(l.id) && !state.readLessons.includes(l.id)) ?? LESSONS.find((l) => !state.readLessons.includes(l.id));
   return (
     <>
-      <Hero a={a} today={today} />
-      <Next a={a} state={state} onPay={(debt, amount) => setPaying({ debt, amount })} />
-      {a.active.length > 0 && (
-        <dl className="figures">
-          <div><dt>Нийт өр</dt><dd>{money(a.total)}</dd></div>
-          <div><dt>Сард заавал төлөх</dt><dd>{money(a.due)}</dd></div>
-          <div><dt>Орлогод эзлэх хувь</dt><dd>{a.dti === null ? '–' : percent(a.dti * 100)}</dd><small>Банкны зээлийн дээд хязгаар 45% (2026.01)</small></div>
-        </dl>
-      )}
-      {start > 0 && cleared > 0 && (
-        <section><h2>Таны явц</h2><p>Үндсэн өрөөс <b>{money(cleared)}</b> дарлаа.</p>
-          <div className="meter" role="progressbar" aria-label="Дарсан өр" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((cleared / start) * 100)}><i style={{ width: `${(cleared / start) * 100}%` }} /></div></section>
-      )}
-      {dues.length > 0 && (
+      <section className={f.free < 0 ? 'hero hard' : 'hero'}>
+        {f.free < 0
+          ? <><h1><small>30 хоногт дутаж магадгүй</small>{money(-f.free)}</h1><p>Дансанд байгаа мөнгө үлдсэн төлбөр, зорилгод тусгаарласан дүнд хүрэхгүй байна. Ирэх орлогыг тооцоогүй.</p></>
+          : <><h1><small>Чөлөөтэй мөнгө</small>{money(f.free)}</h1><p>Дараагийн 30 хоногийн төлбөр, зорилгоо хассан. Орлого ороогүй байхад өдөрт {money(f.perDay)} орчим.</p></>}
+        <dl className="calc"><div><dt>Дансанд</dt><dd>{money(f.balance)}</dd></div><div><dt>30 хоногт төлөх</dt><dd>{f.toPay ? money(-f.toPay) : '0₮'}</dd></div><div><dt>Зорилгод</dt><dd>{f.reserved ? money(-f.reserved) : '0₮'}</dd></div></dl>
+        <div className="row"><button className="solid" onClick={() => setAdding('expense')}>Зарлага нэмэх</button><button className="ghost" onClick={() => setAdding('income')}>Орлого нэмэх</button></div>
+      </section>
+      <dl className="figures"><div><dt>Энэ сарын орлого</dt><dd>{money(t.income)}</dd></div><div><dt>Энэ сарын зарлага</dt><dd>{money(t.expense)}</dd></div><div><dt>Зөрүү</dt><dd>{money(t.net)}</dd></div></dl>
+
+      {watch.length > 0 && <section><div className="head"><h2>Анхаарах төсөв</h2><Link href="/budget">Бүх төсөв</Link></div><ul className="lines">{watch.slice(0, 3).map((r) => <li key={r.category.id}><span><b>{r.category.name}</b></span><span className="amount late">{r.left < 0 ? `${money(-r.left)} хэтэрсэн` : `${money(r.left)} үлдсэн`}</span></li>)}</ul></section>}
+
+      {upcoming.length > 0 && (
         <section>
-          <div className="head"><h2>Ойрын төлбөр</h2><button className="quiet" onClick={() => download('orgui-tolbor.ics', toIcs(dues, new Date()), 'text/calendar;charset=utf-8')}>Календарьт нэмэх</button></div>
-          <ul className="lines">{dues.map((d) => (
-            <li key={d.debt.id}>
-              <span><b>{d.debt.name}</b><small className={d.days < 0 ? 'late' : ''}>{monthDay(d.date)} · {when(d)}</small></span>
-              <span className="amount">{money(dueAmount(d.debt))}</span>
-              <button onClick={() => setPaying({ debt: d.debt })} aria-label={`${d.debt.name}: төлсөн гэж бүртгэх`}>Төлсөн</button>
-            </li>))}
+          <div className="head"><h2>Ойрын төлбөр, орлого</h2><button className="quiet" onClick={() => download('tolbor.ics', toIcs(upcoming.filter((b) => b.kind === 'expense'), new Date()), 'text/calendar;charset=utf-8')}>Календарьт нэмэх</button></div>
+          <ul className="lines">{upcoming.slice(0, 6).map((b) => (
+            <li key={b.id}><span><b>{b.name}</b><small className={b.days < 0 ? 'late' : ''}>{monthDay(b.date)} · {when(b)}</small></span><span className="amount">{b.kind === 'income' && '+'}{money(b.amount)}</span>
+              <button onClick={() => setBill(b)} aria-label={`${b.name}: бүртгэх`}>{b.kind === 'income' ? 'Орсон' : 'Төлсөн'}</button></li>))}
           </ul>
         </section>
       )}
+
+      {state.goals.length > 0 && <section><div className="head"><h2>Зорилго</h2><Link href="/goals">Бүгд</Link></div>{state.goals.slice(0, 2).map((g) => { const p = Math.min(100, Math.max(0, (goalSaved(g) / g.target) * 100)); return <div key={g.id} className="bar-row"><div><b>{g.name}</b><span>{money(goalSaved(g))} / {money(g.target)}</span></div><div className="meter" role="progressbar" aria-label={g.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}><i style={{ width: `${p}%` }} /></div></div>; })}</section>}
+
+      {a.active.length > 0 && <section className="next"><h2>Өр</h2><p>{a.path === 'crisis' ? (a.surplus < 0 ? <>Орлого, зардлаар бодоход сард <b>{money(-a.surplus)}</b> хүрэхгүй байна.</> : 'Одоогийн төлбөрөөр өр дуусахгүй байна.') : a.path === 'raise' ? <>Сард <b>{money(a.neededExtra!)}</b> нэмбэл өр дуусна.</> : <>Нийт <b>{money(a.total)}</b>. Төлөвлөгөөгөөр <b>{monthYear(monthFromNow(a.plan.months, today))}</b> гэхэд дуусна.</>}{a.dti !== null && ` Орлогын ${percent(a.dti * 100)} нь төлбөрт явдаг.`}</p><Link className="button" href={a.path === 'crisis' ? '/help' : '/debts'}>{a.path === 'crisis' ? 'Юу хийхээ харах' : 'Өрийн төлөвлөгөө'}</Link></section>}
+
+      <section><div className="head"><h2>Сүүлийн гүйлгээ</h2><Link href="/transactions">Бүгд</Link></div>
+        {state.txs.length ? <TxList state={state} txs={[...state.txs].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5)} /> : <p>Одоогоор гүйлгээ алга. Өнөөдрийн зарлагаа бичээд эхлээрэй.</p>}</section>
       {lesson && <section className="lesson-tease"><h2>{lesson.title}</h2><p>{lesson.intro}</p><Link href={`/learn#${lesson.id}`}>{lesson.minutes} минутад унших</Link></section>}
-      {paying && <PayForm debt={paying.debt} suggested={paying.amount} state={state} onClose={() => setPaying(null)} />}
+
+      {adding && <TxForm state={state} kind={adding} onClose={() => setAdding(null)} />}
+      {bill?.debt && <PayForm debt={bill.debt} state={state} onClose={() => setBill(null)} />}
+      {bill?.recurring && <TxForm state={state} bill={bill.recurring} onClose={() => setBill(null)} />}
     </>
   );
 }

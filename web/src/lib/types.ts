@@ -42,8 +42,47 @@ export interface Profile {
   rolledOver: boolean;
 }
 
+export type AccountType = 'cash' | 'bank' | 'savings';
+export const ACCOUNT_TYPES: Record<AccountType, string> = { cash: 'Бэлэн мөнгө', bank: 'Банк, хэтэвч', savings: 'Хадгаламж' };
+export interface Account {
+  id: string; name: string; type: AccountType;
+  /** Эхний үлдэгдэл. Одоогийн үлдэгдлийг гүйлгээнээс үргэлж бодож гаргана. */
+  opening: number;
+}
+export type Flow = 'income' | 'expense';
+export interface Category { id: string; name: string; kind: Flow }
+export interface Tx {
+  id: string;
+  kind: Flow | 'transfer';
+  /** Үргэлж эерэг. Чиглэлийг kind заана */
+  amount: number;
+  date: string;
+  accountId: string;
+  toAccountId?: string;
+  categoryId?: string;
+  note: string;
+  /** Өрийн төлбөрөөс үүссэн бол */
+  paymentId?: string;
+  recurringId?: string;
+}
+export interface Recurring { id: string; name: string; kind: Flow; amount: number; categoryId: string; accountId: string; day: number; createdAt: string }
+export interface Goal {
+  id: string; name: string; target: number;
+  /** YYYY-MM-DD эсвэл хоосон */
+  deadline: string;
+  /** Хасах дүн = буцааж авсан */
+  entries: { id: string; amount: number; date: string }[];
+}
+
 export interface AppState {
   version: 1;
+  accounts: Account[];
+  categories: Category[];
+  txs: Tx[];
+  recurring: Recurring[];
+  /** Ангилал → сарын хязгаар */
+  budgets: Record<string, number>;
+  goals: Goal[];
   onboarded: boolean;
   demo: boolean;
   profile: Profile;

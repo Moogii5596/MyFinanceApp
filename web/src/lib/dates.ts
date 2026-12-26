@@ -14,13 +14,19 @@ export function dueIn(year: number, month: number, day: number): Date {
 export const monthFromNow = (months: number, today: Date) => new Date(today.getFullYear(), today.getMonth() + months, 1);
 
 export interface Due { debt: Debt; date: Date; days: number }
+export interface Reminder { id: string; name: string; day: number; date: Date }
+
+/** Энэ сард төлсөн, эсвэл бүртгэхээс өмнөх өдөр бол дараа сар. */
+export function nextDate(day: number, createdAt: string, paidThisMonth: boolean, today: Date): Date {
+  const y = today.getFullYear(), m = today.getMonth();
+  const date = dueIn(y, m, day);
+  return paidThisMonth || iso(date) < createdAt ? dueIn(y, m + 1, day) : date;
+}
 
 /** Дараагийн төлөх өдөр. Энэ сард төлбөр бүртгэсэн бол дараа сар; төлөөгүй бол өнгөрсөн өдөр хэвээр (days < 0). */
 export function nextDue(debt: Debt, payments: Payment[], today: Date): Due {
-  const y = today.getFullYear(), m = today.getMonth();
-  let date = dueIn(y, m, debt.dueDay);
   const paid = payments.some((p) => p.debtId === debt.id && p.date.slice(0, 7) === iso(today).slice(0, 7));
-  if (paid || iso(date) < debt.createdAt) date = dueIn(y, m + 1, debt.dueDay);
+  const date = nextDate(debt.dueDay, debt.createdAt, paid, today);
   return { debt, date, days: daysBetween(today, date) };
 }
 export const upcoming = (debts: Debt[], payments: Payment[], today: Date): Due[] =>
@@ -46,16 +52,15 @@ function fold(line: string): string {
 }
 
 /** Утасны календарьт сар бүрийн сануулга болгож нэмэх файл. */
-export function toIcs(dues: Due[], now: Date): string {
+export function toIcs(dues: Reminder[], now: Date): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orgui//MN', 'CALSCALE:GREGORIAN'];
-  for (const { debt, date } of dues) {
-    const day = debt.dueDay;
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Minii Sankhuu//MN', 'CALSCALE:GREGORIAN'];
+  for (const { id, name, day, date } of dues) {
     const rule = day <= 28 ? `BYMONTHDAY=${day}` : `BYMONTHDAY=${Array.from({ length: day - 27 }, (_, i) => 28 + i).join(',')};BYSETPOS=-1`;
     lines.push(
-      'BEGIN:VEVENT', `UID:${debt.id}@orgui`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${iso(date).replace(/-/g, '')}`,
-      `RRULE:FREQ=MONTHLY;${rule}`, `SUMMARY:${esc(`Төлбөр: ${debt.name}`)}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15H', `DESCRIPTION:${esc(`Маргааш ${debt.name} төлнө`)}`, 'END:VALARM', 'END:VEVENT',
+      'BEGIN:VEVENT', `UID:${id}@minii-sankhuu`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${iso(date).replace(/-/g, '')}`,
+      `RRULE:FREQ=MONTHLY;${rule}`, `SUMMARY:${esc(`Төлбөр: ${name}`)}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15H', `DESCRIPTION:${esc(`Маргааш ${name} төлнө`)}`, 'END:VALARM', 'END:VEVENT',
     );
   }
   return [...lines, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';

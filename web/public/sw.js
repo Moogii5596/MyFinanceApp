@@ -1,6 +1,6 @@
 // Хуудсыг сүлжээнээс, сүлжээгүй үед хадгалсан хуулбараас нээнэ. Хэрэглэгчийн мэдээлэл энд хадгалагдахгүй.
-const CACHE = 'orgui-v1';
-const PAGES = ['/', '/start/', '/debts/', '/plan/', '/check/', '/learn/', '/help/', '/settings/'];
+const CACHE = 'minii-sankhuu-v1';
+const PAGES = ['/', '/start/', '/transactions/', '/budget/', '/goals/', '/tools/', '/report/', '/accounts/', '/debts/', '/plan/', '/check/', '/learn/', '/help/', '/settings/'];
 const keep = async (req, res) => { if (res.ok) (await caches.open(CACHE)).put(req, res.clone()); return res; };
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -13,7 +13,7 @@ self.addEventListener('install', (e) => {
     await self.skipWaiting();
   })());
 });
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('orgui-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('minii-sankhuu-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;

@@ -24,20 +24,20 @@ export function Settings() {
         <div className="two"><MoneyField label="Сарын орлого" value={p.income} onChange={(income) => set({ income })} /><MoneyField label="Амьжиргааны зардал" value={p.essentials} onChange={(essentials) => set({ essentials })} hint="Зээлийн төлбөр орохгүй." /></div>
         <Choice legend="Төлбөрийн байдал" value={p.situation} onChange={(situation) => set({ situation })} options={[{ value: 'ok', label: 'Цагтаа төлж байна' }, { value: 'hard', label: 'Хүнд байна' }, { value: 'late', label: 'Зарим нь хоцорсон' }]} />
         <p className="hint">Өөрчлөлт шууд хадгалагдана.</p></section>}
-      <section><h2>Нөөцлөх</h2><p>Мэдээлэл зөвхөн энэ хөтчид байгаа. Хөтчийн өгөгдлөө цэвэрлэвэл устах тул файлаар хадгалаарай. Файлд орлого, өрийн мэдээлэл тань нууцлалгүй бичигдэнэ.</p>
+      <section><h2>Нөөцлөх</h2><p>Мэдээлэл зөвхөн энэ хөтчид байгаа. Хөтчийн өгөгдлөө цэвэрлэвэл устах тул файлаар хадгалаарай. Файлд гүйлгээ, орлого, өрийн мэдээлэл тань нууцлалгүй бичигдэнэ.</p>
         <div className="row">
-          {state.onboarded && <button onClick={() => download(`orgui-${iso(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json')}>Нөөц файл татах</button>}
+          {state.onboarded && <button onClick={() => download(`minii-sankhuu-${iso(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json')}>Нөөц файл татах</button>}
           <label className="button">Файлаас сэргээх<input className="sr" type="file" accept="application/json,.json" onChange={async (e) => {
             const input = e.target, file = input.files?.[0];
             if (!file) return;
-            try { const s = parseState(JSON.parse(await file.text())); if (state.onboarded) setIncoming(s); else restore(s); } catch { setMsg('Энэ файлыг уншиж чадсангүй. Өргүй аппаас татсан .json файлыг сонгоно уу.'); }
+            try { const s = parseState(JSON.parse(await file.text())); if (state.onboarded) setIncoming(s); else restore(s); } catch { setMsg('Энэ файлыг уншиж чадсангүй. Миний санхүү аппаас татсан .json файлыг сонгоно уу.'); }
             input.value = '';
           }} /></label>
         </div>{msg && <p className="notice" role="status">{msg}</p>}</section>
-      <section><h2>Нууцлал</h2><p>Таны оруулсан орлого, өр, төлбөр серверт илгээгдэхгүй. Энэ төхөөрөмжийг өөр хүн ашигладаг бол тэр хүн энэ хуудсыг нээж харж болно.</p>
+      <section><h2>Нууцлал</h2><p>Таны оруулсан гүйлгээ, орлого, өр серверт илгээгдэхгүй. Энэ төхөөрөмжийг өөр хүн ашигладаг бол тэр хүн энэ хуудсыг нээж харж болно.</p>
         <button className="danger" onClick={() => setAsking(true)}>Бүх мэдээллээ устгах</button></section>
-      {asking && <Modal title="Бүх мэдээллээ устгах уу?" onClose={() => setAsking(false)}><p>Өр, төлбөрийн түүх, төлөвлөгөө буцаагдахгүйгээр устана.</p><div className="row"><button className="danger" onClick={() => { wipe(); router.push('/'); }}>Бүгдийг устгах</button><button onClick={() => setAsking(false)}>Болих</button></div></Modal>}
-      {incoming && <Modal title="Одоогийн мэдээллийг солих уу?" onClose={() => setIncoming(null)}><p>Файлд {incoming.debts.length} өр, {incoming.payments.length} төлбөр байна. Одоо байгаа мэдээлэл үүгээр солигдоно.</p><div className="row"><button className="primary" onClick={() => restore(incoming)}>Солих</button><button onClick={() => setIncoming(null)}>Болих</button></div></Modal>}
+      {asking && <Modal title="Бүх мэдээллээ устгах уу?" onClose={() => setAsking(false)}><p>Гүйлгээ, данс, төсөв, зорилго, өр бүгд буцаагдахгүйгээр устана.</p><div className="row"><button className="danger" onClick={() => { wipe(); router.push('/'); }}>Бүгдийг устгах</button><button onClick={() => setAsking(false)}>Болих</button></div></Modal>}
+      {incoming && <Modal title="Одоогийн мэдээллийг солих уу?" onClose={() => setIncoming(null)}><p>Файлд {incoming.txs.length} гүйлгээ, {incoming.debts.length} өр байна. Одоо байгаа мэдээлэл үүгээр солигдоно.</p><div className="row"><button className="primary" onClick={() => restore(incoming)}>Солих</button><button onClick={() => setIncoming(null)}>Болих</button></div></Modal>}
     </>
   );
 }

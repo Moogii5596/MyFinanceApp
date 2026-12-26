@@ -119,7 +119,7 @@ describe('dates', () => {
     expect(estimateBalance(debt(), [pay], 100_000, '2026-02-04')).toBe(900_000);
   });
   it('ics мөр 75 байтаас хэтрэхгүй', () => {
-    const t = toIcs([nextDue(debt({ dueDay: 31, name: 'Маш урт нэртэй, зээлийн байгууллагын утасны хуваан төлөлт' }), [], fromIso('2026-02-10'))], new Date());
+    const t = toIcs([{ id: 'a', day: 31, name: 'Маш урт нэртэй, зээлийн байгууллагын утасны хуваан төлөлт', date: fromIso('2026-02-28') }], new Date());
     expect(t).toContain('BYMONTHDAY=28,29,30,31;BYSETPOS=-1');
     for (const l of t.split('\r\n')) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
   });
@@ -141,7 +141,7 @@ describe('state', () => {
   it('жишээ биелэх төлөвлөгөөтэй', () => {
     const s = demoState(fromIso('2026-12-26'));
     expect(assess(s).plan.feasible).toBe(true);
-    expect(totalMin(s.debts)).toBe(930_000);
+    expect(totalMin(s.debts)).toBe(720_000);
   });
 });
 
