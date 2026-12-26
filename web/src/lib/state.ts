@@ -112,7 +112,7 @@ export function undoLastPayment(s: AppState, debtId: string): AppState {
     ...s,
     payments: s.payments.filter((p) => p !== last),
     txs: s.txs.filter((t) => t.paymentId !== last.id),
-    debts: s.debts.map((d) => (d.id === debtId ? { ...d, balance: last.balanceBefore, overdue: last.overdueBefore } : d)),
+    debts: s.debts.map((d) => (d.id === debtId ? { ...d, balance: Math.max(0, d.balance + last.balanceBefore - last.balanceAfter), overdue: last.overdueBefore } : d)),
   };
 }
 

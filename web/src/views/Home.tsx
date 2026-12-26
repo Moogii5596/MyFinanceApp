@@ -10,6 +10,7 @@ import { LESSONS } from '@/lib/lessons';
 import { bills, budgetRows, freeMoney, goalSaved, monthOf, monthTotals, type Bill } from '@/lib/money';
 import { demoState } from '@/lib/state';
 import { download, update, useAppState } from '@/lib/store';
+import { useSync } from '@/lib/sync';
 import type { AppState } from '@/lib/types';
 import { TxList } from './Transactions';
 
@@ -20,14 +21,16 @@ export function Home() {
 }
 
 function Landing() {
+  const sync = useSync();
   return (
     <section className="landing">
       <h1>Мөнгө чинь хаашаа явдгийг мэдэж ав</h1>
       <p className="lead">Орлого, зарлага, төсөв, хуримтлал, өрөө нэг дор хөтөл. Өнөөдөр хэдийг санаа зоволтгүй зарцуулж болохыг харуулна.</p>
       <div className="row"><Link className="button primary big" href="/start">Эхлэх</Link><button className="big" onClick={() => update(() => demoState(new Date()))}>Жишээгээр үзэх</button></div>
+      <p>{sync ? <><b>{sync.name}</b> нэрээр нэвтэрсэн.</> : <Link href="/account#login">Бүртгэлтэй бол нэвтрэх</Link>}</p>
       <svg className="stairs" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden><path d="M0 206H120V176H240V146H360V112H470V84H585V50H690V14H800V220H0Z" /></svg>
       <ul className="promises">
-        <li><b>Бүртгэл хэрэггүй</b>Мэдээлэл тань зөвхөн энэ төхөөрөмжид хадгалагдана.</li>
+        <li><b>Нууцлалтай</b>Бүртгэлгүй эхэлж болно. Бүртгүүлбэл мэдээлэл тань шифрлэгдэж хадгалагдана.</li>
         <li><b>Өртэй бол гарах зам</b>Аль өрөө түрүүлж дарах, хэзээ дуусахыг тооцоолно.</li>
         <li><b>Зээлийн заргүй</b>Зээл санал болгохгүй, зуучлахгүй.</li>
       </ul>
@@ -40,6 +43,7 @@ const when = (b: Bill) => (b.days < 0 ? `${-b.days} хоног өнгөрсөн,
 function Dashboard({ state }: { state: AppState }) {
   const [adding, setAdding] = useState<'income' | 'expense' | null>(null);
   const [bill, setBill] = useState<Bill | null>(null);
+  const sync = useSync();
   const today = new Date(), month = monthOf(today);
   const f = freeMoney(state, today), t = monthTotals(state.txs, month), a = assess(state);
   const upcoming = bills(state, today);
@@ -75,6 +79,7 @@ function Dashboard({ state }: { state: AppState }) {
 
       <section><div className="head"><h2>Сүүлийн гүйлгээ</h2><Link href="/transactions">Бүгд</Link></div>
         {state.txs.length ? <TxList state={state} txs={[...state.txs].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5)} /> : <p>Одоогоор гүйлгээ алга. Өнөөдрийн зарлагаа бичээд эхлээрэй.</p>}</section>
+      {sync === null && !state.demo && <section className="next"><h2>Мэдээллээ алдахаас хамгаалах</h2><p>Одоо мэдээлэл зөвхөн энэ төхөөрөмжид байна. Бүртгэл үүсгэвэл утсаа солиход ч үлдэнэ.</p><Link className="button" href="/account">Бүртгэл үүсгэх</Link></section>}
       {lesson && <section className="lesson-tease"><h2>{lesson.title}</h2><p>{lesson.intro}</p><Link href={`/learn#${lesson.id}`}>{lesson.minutes} минутад унших</Link></section>}
 
       {adding && <TxForm state={state} kind={adding} onClose={() => setAdding(null)} />}

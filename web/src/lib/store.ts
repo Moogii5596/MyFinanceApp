@@ -39,6 +39,8 @@ export function wipe() {
   try { localStorage.removeItem(KEY); localStorage.removeItem(`${KEY}-corrupt`); } catch { problem = 'save'; }
   notify();
 }
+export const getState = () => snapshot();
+export const onStateChange = subscribe;
 /** null = хөтөч дээр ачаалж дуусаагүй */
 export const useAppState = () => useSyncExternalStore<AppState | null>(subscribe, snapshot, () => null);
 export const useProblem = () => useSyncExternalStore(subscribe, () => problem, () => null);

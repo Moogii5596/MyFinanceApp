@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "minii-sankhuu",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  // database_id-г `wrangler d1 create minii-sankhuu --location apac` гаргасан утгаар солино.
+  "d1_databases": [{ "binding": "DB", "database_name": "minii-sankhuu", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "ratelimits": [{ "name": "AUTH_LIMIT", "namespace_id": "795501", "simple": { "limit": 15, "period": 60 } }],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

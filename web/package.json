@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "wrangler types --include-runtime && tsc --noEmit && tsc --noEmit -p worker",
+    "test": "vitest run",
+    "preview": "next build && wrangler d1 migrations apply minii-sankhuu --local && wrangler dev",
+    "deploy": "next build && wrangler d1 migrations apply minii-sankhuu --remote && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
@@ -20,6 +22,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }
