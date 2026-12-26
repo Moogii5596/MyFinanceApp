@@ -76,6 +76,7 @@ function Form({ mode, fixedName, onSubmit }: { mode: Mode; fixedName?: string; o
 
 function Recovery({ name, code, onDone }: { name: string; code: string; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
+  useEffect(() => scrollTo(0, 0), []);
   return <section className="stack"><h1>Сэргээх кодоо хадгал</h1>
     <p className="lead">Нууц үгээ мартвал зөвхөн энэ кодоор сэргээнэ. Код дахин харагдахгүй, бид ч сэргээж өгч чадахгүй.</p>
     <p className="code">{code}</p>
