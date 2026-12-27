@@ -9,7 +9,7 @@ import { cleanCode, cleanName, validName } from '@/lib/vault';
 
 export const PHASES: Record<Phase, string> = {
   synced: 'Бүх мэдээлэл хадгалагдсан.', syncing: 'Хадгалж байна…', offline: 'Сүлжээгүй байна. Холбогдмогц хадгална.',
-  expired: 'Дахин нэвтрэх шаардлагатай.', full: 'Мэдээлэл хэт том болсон тул хадгалж чадсангүй.', error: 'Хадгалж чадсангүй. Дараа дахин оролдоно.',
+  expired: 'Дахин нэвтрэх шаардлагатай.', full: 'Багтаамж дүүрсэн тул бүртгэлд хадгалж чадсангүй. Мэдээлэл энэ төхөөрөмж дээр хэвээр байгаа.', error: 'Хадгалж чадсангүй. Дараа дахин оролдоно.',
 };
 type Mode = 'up' | 'in' | 'forgot';
 type Finish = (keep: 'account' | 'device') => void;
@@ -76,7 +76,7 @@ function Form({ mode, fixedName, onSubmit }: { mode: Mode; fixedName?: string; o
 
 function Recovery({ name, code, onDone }: { name: string; code: string; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
-  useEffect(() => scrollTo(0, 0), []);
+  useEffect(() => { scrollTo(0, 0); }, []);
   return <section className="stack"><h1>Сэргээх кодоо хадгал</h1>
     <p className="lead">Нууц үгээ мартвал зөвхөн энэ кодоор сэргээнэ. Код дахин харагдахгүй, бид ч сэргээж өгч чадахгүй.</p>
     <p className="code">{code}</p>

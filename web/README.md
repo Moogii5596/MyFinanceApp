@@ -4,7 +4,7 @@
 
 ## Бүтэц
 
-Cloudflare Worker (`worker/index.ts`) статик сайтыг болон `/api/*`-г гаргана. Бааз нь D1 (`migrations/`).
+Вэб нь статик сайт (`out/`). Бүртгэл, синк нь Supabase Edge Function (`supabase/functions/minii_sankhuu_api`), бааз нь бусад аппаас тусгаарласан `minii_sankhuu` схем (`supabase/migrations/`). Функц `minii_sankhuu_app` эрхээр ажиллах тул бусад схемд хүрэхгүй. Баазыг бусад аппууд хуваалцдаг тул энэ аппын эзлэх зайг 100 MB-аар хязгаарласан.
 
 Мэдээллийг хөтөч дээр AES-256-GCM-ээр шифрлэнэ (`src/lib/vault.ts`). Нууц үгээс PBKDF2 (600,000), HKDF-ээр хоёр түлхүүр гарна: нэгийг нь серверт өгч нэвтэрнэ, нөгөө нь мэдээллийн түлхүүрийг тайлна. Сервер нууц үг, сэргээх код, тайлсан мэдээллийг хэзээ ч авахгүй. Нууц үг, сэргээх код хоёулаа алдагдвал сэргээх боломжгүй.
 
@@ -16,8 +16,10 @@ npm run dev        # http://localhost:3000
 npm test           # тооцооны тест
 npm run typecheck
 npm run build      # статик сайт → out/
-npm run preview    # Worker, D1-тэй хамт локалд: http://localhost:8787
-npm run deploy     # Cloudflare руу (CLOUDFLARE_API_TOKEN хэрэгтэй)
+
+# Локал API-тай турших
+npm run api        # http://localhost:8788, түр санах ойд
+NEXT_PUBLIC_API_URL=http://localhost:8788 npm run dev
 ```
 
 - `src/lib/money.ts`: дансны үлдэгдэл, төсөв, зорилго, чөлөөтэй мөнгө. Үлдэгдлийг хадгалахгүй, гүйлгээнээс бодно.

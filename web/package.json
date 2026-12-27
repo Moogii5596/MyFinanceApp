@@ -5,10 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "typecheck": "wrangler types --include-runtime && tsc --noEmit && tsc --noEmit -p worker",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "preview": "next build && wrangler d1 migrations apply minii-sankhuu --local && wrangler dev",
-    "deploy": "next build && wrangler d1 migrations apply minii-sankhuu --remote && wrangler deploy"
+    "api": "node supabase/dev-server.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
@@ -18,11 +17,11 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "vitest": "^5.1.2"
   }
 }

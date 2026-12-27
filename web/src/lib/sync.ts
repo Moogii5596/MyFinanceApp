@@ -6,9 +6,10 @@ import { getState, onStateChange, update, wipe } from './store';
 import type { AppState } from './types';
 import { cleanCode, cleanName, derive, fromB64, newKey, newRecoveryCode, open, openText, seal, sealText, toB64 } from './vault';
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://phxpprrtmjdhhsfggeob.supabase.co/functions/v1/minii_sankhuu_api';
 const KEY = 'minii-sankhuu-sync';
 /** base = серверт байгаа хамгийн сүүлийн мэдэгдэж буй хувилбар */
-interface Link { name: string; key: string; version: number; base: string; expired?: boolean }
+interface Link { name: string; key: string; token: string; version: number; base: string; expired?: boolean }
 export type Phase = 'synced' | 'syncing' | 'offline' | 'expired' | 'full' | 'error';
 export interface Sync { name: string; phase: Phase }
 
@@ -19,13 +20,14 @@ export const ERRORS: Record<string, string> = {
   'slow-down': 'Хэт олон удаа оролдлоо. Нэг минут хүлээгээд дахин оролдоно уу.',
   offline: 'Сүлжээнд холбогдож чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.',
   session: 'Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.',
+  storage: 'Бүртгэлийн багтаамж түр дүүрсэн байна. Мэдээлэл энэ төхөөрөмж дээр хэвээр байгаа.',
   'too-large': 'Мэдээлэл хэт том болсон тул хадгалж чадсангүй.',
 };
 export const errorText = (e: unknown, wrong = ERRORS.wrong) => (e instanceof ApiError ? (e.code === 'wrong' ? wrong : ERRORS[e.code]) : undefined) ?? 'Алдаа гарлаа. Түр хүлээгээд дахин оролдоно уу.';
 
-async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function api<T>(method: string, path: string, body?: unknown, token = readLink()?.token): Promise<T> {
   let res: Response;
-  try { res = await fetch(`/api/${path}`, { method, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }); } catch { throw new ApiError('offline'); }
+  try { res = await fetch(`${API}/${path}`, { method, headers: { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }); } catch { throw new ApiError('offline'); }
   const data = await res.json().catch(() => ({ error: 'server' })) as T & { error?: string };
   if (!res.ok) throw new ApiError(data.error ?? 'server');
   return data;
@@ -56,6 +58,7 @@ export function syncNow(): Promise<void> {
 async function run() {
   if (!readLink() || readLink()!.expired || getState().demo) return;
   setPhase('syncing');
+  const used = readLink()!.token;
   try {
     for (let i = 0; i < 5; i++) {
       let link = readLink();
@@ -84,8 +87,8 @@ async function run() {
     setPhase('error');
   } catch (e) {
     const code = e instanceof ApiError ? e.code : 'server';
-    if (code === 'session') { const l = readLink(); if (l) writeLink({ ...l, expired: true }); }
-    setPhase(code === 'offline' ? 'offline' : code === 'too-large' ? 'full' : 'error');
+    if (code === 'session') { const l = readLink(); if (l && l.token === used) writeLink({ ...l, expired: true }); }
+    setPhase(code === 'offline' ? 'offline' : code === 'too-large' || code === 'storage' ? 'full' : 'error');
   }
 }
 
@@ -106,20 +109,20 @@ export async function signUp(rawName: string, password: string) {
   const name = cleanName(rawName), code = newRecoveryCode(), key = newKey();
   const [p, r] = await Promise.all([derive(name, password), derive(name, cleanCode(code))]);
   const base = text(getState().demo ? emptyState() : getState());
-  const { version } = await api<{ version: number }>('POST', 'signup', { name, auth: p.auth, recovery: r.auth, keyPassword: await seal(p.wrap, key), keyRecovery: await seal(r.wrap, key), data: await sealText(key, base) });
+  const { version, token } = await api<{ version: number; token: string }>('POST', 'signup', { name, auth: p.auth, recovery: r.auth, keyPassword: await seal(p.wrap, key), keyRecovery: await seal(r.wrap, key), data: await sealText(key, base) });
   if (getState().demo) wipe();
-  writeLink({ name, key: toB64(key), version, base });
+  writeLink({ name, key: toB64(key), token, version, base });
   setPhase('synced');
   return code;
 }
 
 /** Энэ төхөөрөмж дээр өөр мэдээлэл байвал алийг үлдээхийг асуух функц буцаана. */
-async function connect(name: string, key: Uint8Array<ArrayBuffer>) {
-  const { version, data } = await api<{ version: number; data: string }>('GET', 'vault?since=0');
+async function connect(name: string, key: Uint8Array<ArrayBuffer>, token: string) {
+  const { version, data } = await api<{ version: number; data: string }>('GET', 'vault?since=0', undefined, token);
   const theirs = parse(await openText(key, data)), old = readLink(), mine = getState();
-  const link = { name, key: toB64(key), version, base: text(theirs) };
+  const link = { name, key: toB64(key), token, version, base: text(theirs) };
   const finish = (keep: 'account' | 'device') => { if (keep === 'account') update(() => theirs); writeLink(link); void syncNow(); };
-  if (old?.name === name && old.key === link.key) { writeLink({ ...old, expired: false }); void syncNow(); return null; }
+  if (old?.name === name && old.key === link.key) { writeLink({ ...old, token, expired: false }); void syncNow(); return null; }
   const local = mine.onboarded && !mine.demo;
   if (local && theirs.onboarded && text(mine) !== link.base) return finish;
   finish(local && !theirs.onboarded ? 'device' : 'account');
@@ -127,15 +130,15 @@ async function connect(name: string, key: Uint8Array<ArrayBuffer>) {
 }
 export async function signIn(rawName: string, password: string) {
   const name = cleanName(rawName), p = await derive(name, password);
-  const { key } = await api<{ key: string }>('POST', 'login', { name, auth: p.auth });
-  return connect(name, await open(p.wrap, key));
+  const { key, token } = await api<{ key: string; token: string }>('POST', 'login', { name, auth: p.auth });
+  return connect(name, await open(p.wrap, key), token);
 }
 export async function recover(rawName: string, code: string, password: string) {
   const name = cleanName(rawName);
   const [r, p] = await Promise.all([derive(name, cleanCode(code)), derive(name, password)]);
   const key = await open(r.wrap, (await api<{ key: string }>('POST', 'recover', { name, recovery: r.auth })).key);
-  await api('POST', 'reset', { name, recovery: r.auth, auth: p.auth, keyPassword: await seal(p.wrap, key) });
-  return connect(name, key);
+  const { token } = await api<{ token: string }>('POST', 'reset', { name, recovery: r.auth, auth: p.auth, keyPassword: await seal(p.wrap, key) });
+  return connect(name, key, token);
 }
 export async function changePassword(oldPassword: string, password: string) {
   const link = readLink()!;
